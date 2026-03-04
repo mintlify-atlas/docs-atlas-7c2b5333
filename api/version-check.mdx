@@ -1,0 +1,170 @@
+---
+title: "VersionCheck"
+description: "Main API object for accessing app version information and update checks"
+---
+
+The `VersionCheck` object provides all version-check APIs in one convenient interface. It includes both synchronous properties for immediate access to app metadata and asynchronous methods for checking updates and store information.
+
+## Overview
+
+All version-check APIs in one object.
+
+```ts
+import { VersionCheck } from 'react-native-nitro-version-check';
+
+VersionCheck.version      // "1.2.0"
+VersionCheck.buildNumber  // "42"
+VersionCheck.packageName  // "com.example.app"
+VersionCheck.getCountry() // "US"
+
+const url = await VersionCheck.getStoreUrl();
+```
+
+## Properties
+
+### version
+
+<ResponseField name="version" type="string">
+  The current app version string.
+
+  Read from `CFBundleShortVersionString` on iOS and `versionName` on Android.
+  Cached at module init, so repeated reads have zero native overhead.
+
+  ```ts
+  VersionCheck.version // "1.2.0"
+  ```
+</ResponseField>
+
+### buildNumber
+
+<ResponseField name="buildNumber" type="string">
+  The current build number.
+
+  Read from `CFBundleVersion` on iOS and `versionCode` on Android.
+  Cached at module init.
+
+  ```ts
+  VersionCheck.buildNumber // "42"
+  ```
+</ResponseField>
+
+### packageName
+
+<ResponseField name="packageName" type="string">
+  The app's unique identifier.
+
+  This is the Bundle ID on iOS and the Application ID on Android.
+  Cached at module init.
+
+  ```ts
+  VersionCheck.packageName // "com.example.app"
+  ```
+</ResponseField>
+
+### installSource
+
+<ResponseField name="installSource" type="string | undefined">
+  Where the app was installed from, or `undefined` for dev/sideloaded builds.
+
+  - iOS: `"appstore"` | `"testflight"` | `undefined`
+  - Android: `"playstore"` | `undefined`
+
+  ```ts
+  if (VersionCheck.installSource === "testflight") {
+    // running a TestFlight build
+  }
+  ```
+</ResponseField>
+
+## Methods
+
+### getCountry()
+
+Returns the device's current 2-letter ISO country code.
+
+This is a synchronous Nitro call, no `await` needed.
+
+<ResponseField name="return" type="string">
+  2-letter ISO country code (e.g., `"US"`, `"GB"`, `"JP"`)
+</ResponseField>
+
+```ts
+const country = VersionCheck.getCountry(); // "US"
+```
+
+### getStoreUrl()
+
+Returns the App Store (iOS) or Play Store (Android) URL for this app.
+
+<ResponseField name="return" type="Promise<string>">
+  Store URL for the current app
+</ResponseField>
+
+<CodeGroup>
+```ts Basic Usage
+const url = await VersionCheck.getStoreUrl();
+Linking.openURL(url);
+```
+
+```ts With Error Handling
+try {
+  const url = await VersionCheck.getStoreUrl();
+  await Linking.openURL(url);
+} catch (error) {
+  console.error('Failed to get store URL:', error);
+}
+```
+</CodeGroup>
+
+### getLatestVersion()
+
+Fetches the latest version of this app available in the store.
+
+Queries the iTunes API on iOS and the Play Store on Android.
+
+<ResponseField name="return" type="Promise<string>">
+  Latest version available in the app store (e.g., `"1.3.0"`)
+</ResponseField>
+
+```ts
+const latest = await VersionCheck.getLatestVersion(); // "1.3.0"
+console.log(`Latest version: ${latest}`);
+```
+
+### needsUpdate()
+
+Checks whether an app update is available by comparing the current version against the latest store version.
+
+<ResponseField name="return" type="Promise<boolean>">
+  `true` if an update is available, `false` otherwise
+</ResponseField>
+
+<CodeGroup>
+```ts Basic Update Check
+if (await VersionCheck.needsUpdate()) {
+  const url = await VersionCheck.getStoreUrl();
+  Linking.openURL(url);
+}
+```
+
+```ts With Alert
+const updateAvailable = await VersionCheck.needsUpdate();
+
+if (updateAvailable) {
+  Alert.alert(
+    'Update Available',
+    'A new version is available on the store.',
+    [
+      { text: 'Later', style: 'cancel' },
+      {
+        text: 'Update',
+        onPress: async () => {
+          const url = await VersionCheck.getStoreUrl();
+          Linking.openURL(url);
+        },
+      },
+    ]
+  );
+}
+```
+</CodeGroup>

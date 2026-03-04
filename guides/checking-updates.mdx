@@ -1,0 +1,267 @@
+---
+title: Checking for updates
+description: Learn how to check for app updates using semantic versioning and prompt users to update
+---
+
+The library provides a powerful `needsUpdate()` function that compares your app's current version against the latest version available in the App Store or Play Store using semantic versioning.
+
+## How it works
+
+The `needsUpdate()` function:
+
+1. Fetches the latest version from the store API
+2. Compares it against your current app version using semantic versioning
+3. Returns `true` if an update is available at the specified level
+
+<Steps>
+  <Step title="Fetch the latest version">
+    The function internally calls `getLatestVersion()` which queries:
+    - **iOS**: iTunes Lookup API
+    - **Android**: Google Play Store API
+  </Step>
+  
+  <Step title="Compare versions">
+    Uses semantic version comparison to determine if the store version is newer than your current version.
+  </Step>
+  
+  <Step title="Return result">
+    Returns a boolean indicating whether an update is available at the requested granularity level.
+  </Step>
+</Steps>
+
+## Basic usage
+
+The simplest way to check for updates is to call `needsUpdate()` without any parameters:
+
+```typescript
+import { needsUpdate, getStoreUrl } from 'react-native-nitro-version-check';
+import { Linking } from 'react-native';
+
+if (await needsUpdate()) {
+  const url = await getStoreUrl();
+  Linking.openURL(url);
+}
+```
+
+By default, this checks for **any version increase** (patch level or higher).
+
+## Update levels
+
+You can control the granularity of update checks using the `level` option. This determines what kind of version changes should trigger an update prompt.
+
+<Tabs>
+  <Tab title="Major updates">
+    Only returns `true` for major version bumps (e.g., 1.x.x → 2.x.x):
+
+    ```typescript
+    const majorUpdate = await needsUpdate({ level: "major" });
+    ```
+
+    **Examples:**
+    - Current: `1.5.3`, Latest: `2.0.0` → `true`
+    - Current: `1.5.3`, Latest: `1.6.0` → `false`
+    - Current: `1.5.3`, Latest: `1.5.4` → `false`
+  </Tab>
+  
+  <Tab title="Minor updates">
+    Returns `true` for major **or** minor version bumps (e.g., 1.2.x → 1.3.x):
+
+    ```typescript
+    const minorUpdate = await needsUpdate({ level: "minor" });
+    ```
+
+    **Examples:**
+    - Current: `1.5.3`, Latest: `2.0.0` → `true`
+    - Current: `1.5.3`, Latest: `1.6.0` → `true`
+    - Current: `1.5.3`, Latest: `1.5.4` → `false`
+  </Tab>
+  
+  <Tab title="Patch updates">
+    Returns `true` for **any version increase** (default behavior):
+
+    ```typescript
+    const patchUpdate = await needsUpdate({ level: "patch" });
+    // or simply:
+    const anyUpdate = await needsUpdate();
+    ```
+
+    **Examples:**
+    - Current: `1.5.3`, Latest: `2.0.0` → `true`
+    - Current: `1.5.3`, Latest: `1.6.0` → `true`
+    - Current: `1.5.3`, Latest: `1.5.4` → `true`
+  </Tab>
+</Tabs>
+
+## Semantic versioning logic
+
+The version comparison follows strict semantic versioning rules. Here's how the comparison works internally:
+
+```typescript
+export function isNewerVersion(current: string, latest: string, level: UpdateLevel = "patch"): boolean {
+  const [curMajor, curMinor, curPatch] = parseVersion(current);
+  const [latMajor, latMinor, latPatch] = parseVersion(latest);
+
+  if (latMajor > curMajor) return true;
+  if (latMajor < curMajor) return false;
+  if (level === "major") return false;
+
+  if (latMinor > curMinor) return true;
+  if (latMinor < curMinor) return false;
+  if (level === "minor") return false;
+
+  return latPatch > curPatch;
+}
+```
+
+<Note>
+  Version strings are parsed as `major.minor.patch`. Any missing parts default to `0`.
+</Note>
+
+## Getting the latest version
+
+You can also fetch the latest version directly without checking if an update is needed:
+
+```typescript
+import { getLatestVersion } from 'react-native-nitro-version-check';
+
+const latest = await getLatestVersion(); // "1.3.0"
+```
+
+This is useful when you want to:
+- Display the latest version in your UI
+- Implement custom version comparison logic
+- Show a "What's New" dialog with version-specific content
+
+## Opening the store
+
+When an update is available, you can direct users to the appropriate store using `getStoreUrl()`:
+
+```typescript
+import { getStoreUrl } from 'react-native-nitro-version-check';
+import { Linking } from 'react-native';
+
+const url = await getStoreUrl();
+Linking.openURL(url);
+```
+
+The function automatically resolves to:
+- **iOS**: App Store URL for your app
+- **Android**: Google Play Store URL for your app
+
+## Complete example
+
+Here's a full implementation showing different update levels with proper UI feedback:
+
+```typescript
+import { useEffect, useState } from 'react';
+import { ActivityIndicator, Linking, Text, TouchableOpacity, View } from 'react-native';
+import { getLatestVersion, getStoreUrl, needsUpdate, VersionCheck } from 'react-native-nitro-version-check';
+
+export default function App() {
+  const [loading, setLoading] = useState(true);
+  const [storeUrl, setStoreUrl] = useState<string | null>(null);
+  const [latestVersion, setLatestVersion] = useState<string | null>(null);
+  const [updateLevel, setUpdateLevel] = useState<"major" | "minor" | "patch" | null>(null);
+
+  useEffect(() => {
+    const fetchAll = async () => {
+      try {
+        const [url, latest] = await Promise.all([getStoreUrl(), getLatestVersion()]);
+        setStoreUrl(url);
+        setLatestVersion(latest);
+
+        // Check each level to determine the most specific update type
+        const isMajor = await needsUpdate({ level: "major" });
+        if (isMajor) {
+          setUpdateLevel("major");
+        } else {
+          const isMinor = await needsUpdate({ level: "minor" });
+          if (isMinor) {
+            setUpdateLevel("minor");
+          } else {
+            const isPatch = await needsUpdate({ level: "patch" });
+            if (isPatch) setUpdateLevel("patch");
+          }
+        }
+      } catch {
+        console.error('App not found in store');
+      }
+      setLoading(false);
+    };
+    fetchAll();
+  }, []);
+
+  return (
+    <View>
+      <Text>Current Version: {VersionCheck.version}</Text>
+      
+      {loading ? (
+        <ActivityIndicator />
+      ) : (
+        <>
+          <Text>Latest Version: {latestVersion}</Text>
+
+          {updateLevel && storeUrl && (
+            <TouchableOpacity onPress={() => Linking.openURL(storeUrl)}>
+              <Text>
+                {updateLevel === "major" ? "Major" : updateLevel === "minor" ? "Minor" : "Patch"} update available — tap to open store
+              </Text>
+            </TouchableOpacity>
+          )}
+
+          {!updateLevel && <Text>App is up to date</Text>}
+        </>
+      )}
+    </View>
+  );
+}
+```
+
+## Error handling
+
+<Warning>
+  The store APIs may fail if:
+  - The app is not published in the store
+  - Network connectivity issues occur
+  - The package name/bundle ID is incorrect
+  - Rate limiting is triggered
+</Warning>
+
+Always wrap update checks in try-catch blocks:
+
+```typescript
+try {
+  if (await needsUpdate()) {
+    const url = await getStoreUrl();
+    Linking.openURL(url);
+  }
+} catch (error) {
+  console.error('Failed to check for updates:', error);
+  // Show fallback UI or skip the check
+}
+```
+
+## Best practices
+
+<Tip>
+  - **Check once per session**: Don't check for updates on every screen mount
+  - **Use appropriate levels**: Reserve `"major"` for breaking changes that require user action
+  - **Provide context**: Explain why the update is important before redirecting to the store
+  - **Don't block the app**: Make update prompts dismissible unless absolutely critical
+</Tip>
+
+### Determining update urgency
+
+```typescript
+const isCritical = await needsUpdate({ level: "major" });
+const isRecommended = await needsUpdate({ level: "minor" });
+const isOptional = await needsUpdate({ level: "patch" });
+
+if (isCritical) {
+  // Show a blocking modal
+} else if (isRecommended) {
+  // Show a dismissible banner
+} else if (isOptional) {
+  // Show a subtle notification
+}
+```

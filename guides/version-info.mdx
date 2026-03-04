@@ -1,0 +1,349 @@
+---
+title: Accessing version information
+description: Access your app's version, build number, package name, install source, and device country with zero native overhead
+---
+
+The library provides synchronous access to all app version information. These values are cached at module initialization, so repeated reads have **zero native overhead**—no bridge calls, no async operations.
+
+## Synchronous properties
+
+All version information is available immediately through the `VersionCheck` object:
+
+```typescript
+import { VersionCheck } from 'react-native-nitro-version-check';
+
+VersionCheck.version;       // "1.2.0"
+VersionCheck.buildNumber;   // "42"
+VersionCheck.packageName;   // "com.example.app"
+VersionCheck.installSource; // "appstore" | "testflight" | "playstore" | undefined
+VersionCheck.getCountry();  // "US"
+```
+
+<Note>
+  These properties are cached at module init time, ensuring zero JSI overhead on repeated access. The values are plain JavaScript strings, not native calls.
+</Note>
+
+## Version string
+
+The current app version as a string.
+
+```typescript
+VersionCheck.version // "1.2.0"
+```
+
+### Platform mapping
+
+<Tabs>
+  <Tab title="iOS">
+    Reads from `CFBundleShortVersionString` in your `Info.plist`:
+
+    ```xml
+    <key>CFBundleShortVersionString</key>
+    <string>1.2.0</string>
+    ```
+
+    This is the user-facing version number displayed in the App Store.
+  </Tab>
+  
+  <Tab title="Android">
+    Reads from `versionName` in your `build.gradle`:
+
+    ```gradle
+    android {
+        defaultConfig {
+            versionName "1.2.0"
+        }
+    }
+    ```
+
+    This is the user-facing version string displayed in Google Play.
+  </Tab>
+</Tabs>
+
+## Build number
+
+The current build number or version code as a string.
+
+```typescript
+VersionCheck.buildNumber // "42"
+```
+
+### Platform mapping
+
+<Tabs>
+  <Tab title="iOS">
+    Reads from `CFBundleVersion` in your `Info.plist`:
+
+    ```xml
+    <key>CFBundleVersion</key>
+    <string>42</string>
+    ```
+
+    This is the build number that increments with each App Store submission.
+  </Tab>
+  
+  <Tab title="Android">
+    Reads from `versionCode` in your `build.gradle` (returned as a string):
+
+    ```gradle
+    android {
+        defaultConfig {
+            versionCode 42
+        }
+    }
+    ```
+
+    This is the integer version code that must increment with each Play Store release.
+  </Tab>
+</Tabs>
+
+<Tip>
+  Use `buildNumber` for internal tracking and debugging. It's particularly useful for crash reporting and support tickets.
+</Tip>
+
+## Package name
+
+The app's unique identifier (Bundle ID on iOS, Application ID on Android).
+
+```typescript
+VersionCheck.packageName // "com.example.app"
+```
+
+### Platform mapping
+
+<Tabs>
+  <Tab title="iOS">
+    Reads the **Bundle ID** from your `Info.plist`:
+
+    ```xml
+    <key>CFBundleIdentifier</key>
+    <string>com.example.app</string>
+    ```
+  </Tab>
+  
+  <Tab title="Android">
+    Reads the **Application ID** from your `build.gradle`:
+
+    ```gradle
+    android {
+        defaultConfig {
+            applicationId "com.example.app"
+        }
+    }
+    ```
+  </Tab>
+</Tabs>
+
+## Install source
+
+Detects where the app was installed from. Returns `undefined` for development builds or sideloaded apps.
+
+```typescript
+VersionCheck.installSource // "appstore" | "testflight" | "playstore" | undefined
+```
+
+### Possible values
+
+<CodeGroup>
+```typescript iOS
+type InstallSource = "appstore" | "testflight" | undefined
+
+if (VersionCheck.installSource === "testflight") {
+  // Running a TestFlight build
+  enableBetaFeatures();
+}
+
+if (VersionCheck.installSource === "appstore") {
+  // Production App Store build
+}
+
+if (VersionCheck.installSource === undefined) {
+  // Development build or sideloaded
+}
+```
+
+```typescript Android
+type InstallSource = "playstore" | undefined
+
+if (VersionCheck.installSource === "playstore") {
+  // Installed from Google Play Store
+}
+
+if (VersionCheck.installSource === undefined) {
+  // Development build, sideloaded, or from another store
+}
+```
+</CodeGroup>
+
+### Use cases
+
+<Accordion title="Enable beta features in TestFlight">
+  ```typescript
+  const showBetaUI = VersionCheck.installSource === "testflight";
+  
+  return (
+    <View>
+      {showBetaUI && <BetaFeaturePanel />}
+      <MainContent />
+    </View>
+  );
+  ```
+</Accordion>
+
+<Accordion title="Conditional analytics tracking">
+  ```typescript
+  if (VersionCheck.installSource === "appstore" || VersionCheck.installSource === "playstore") {
+    // Only track analytics for production builds
+    Analytics.init(API_KEY);
+  }
+  ```
+</Accordion>
+
+<Accordion title="Debug mode for development builds">
+  ```typescript
+  const isDevelopment = VersionCheck.installSource === undefined;
+  
+  if (isDevelopment) {
+    console.log("Running in development mode");
+    enableDebugMenu();
+  }
+  ```
+</Accordion>
+
+## Device country
+
+Returns the device's current 2-letter ISO country code.
+
+```typescript
+VersionCheck.getCountry() // "US"
+```
+
+<Note>
+  This is a **synchronous** Nitro call—no `await` needed. The country code is determined by the device's locale settings, not GPS or IP address.
+</Note>
+
+### Use cases
+
+<Accordion title="Localized content">
+  ```typescript
+  const country = VersionCheck.getCountry();
+  
+  const supportEmail = country === "US" 
+    ? "support@example.com" 
+    : "support-intl@example.com";
+  ```
+</Accordion>
+
+<Accordion title="Feature availability">
+  ```typescript
+  const country = VersionCheck.getCountry();
+  const showPaymentFeature = ["US", "CA", "GB"].includes(country);
+  ```
+</Accordion>
+
+<Accordion title="Regional app variants">
+  ```typescript
+  const country = VersionCheck.getCountry();
+  const theme = country === "CN" ? chineseTheme : defaultTheme;
+  ```
+</Accordion>
+
+## How caching works
+
+All properties except `getCountry()` are cached as plain JavaScript values at module initialization:
+
+```typescript
+// From source: package/src/index.ts
+const HybridVersionCheck = NitroModules.createHybridObject<VersionCheckType>("VersionCheck");
+
+// Cached at module init — plain JS values, no JSI overhead on repeated access.
+const version = HybridVersionCheck.version;
+const buildNumber = HybridVersionCheck.buildNumber;
+const packageName = HybridVersionCheck.packageName;
+const installSource = HybridVersionCheck.installSource;
+```
+
+This means:
+
+<Steps>
+  <Step title="Module loads">
+    When the module is first imported, it reads all properties from native once.
+  </Step>
+  
+  <Step title="Values cached">
+    These values are stored as plain JavaScript strings in memory.
+  </Step>
+  
+  <Step title="Zero overhead access">
+    Every subsequent access reads from the cached JavaScript value—no bridge call, no JSI call, just a variable lookup.
+  </Step>
+</Steps>
+
+<Tip>
+  You can access these properties thousands of times per second without any performance impact. They're just plain JavaScript variables.
+</Tip>
+
+## Complete example
+
+Here's a settings screen that displays all version information:
+
+```typescript
+import { VersionCheck } from 'react-native-nitro-version-check';
+import { View, Text, StyleSheet } from 'react-native';
+
+export default function SettingsScreen() {
+  return (
+    <View style={styles.container}>
+      <Text style={styles.label}>Version: {VersionCheck.version}</Text>
+      <Text style={styles.label}>Build: {VersionCheck.buildNumber}</Text>
+      <Text style={styles.label}>Package: {VersionCheck.packageName}</Text>
+      <Text style={styles.label}>Country: {VersionCheck.getCountry()}</Text>
+      <Text style={styles.label}>
+        Install: {VersionCheck.installSource ?? "Dev Build"}
+      </Text>
+    </View>
+  );
+}
+
+const styles = StyleSheet.create({
+  container: {
+    padding: 24,
+  },
+  label: {
+    fontSize: 15,
+    marginVertical: 2,
+  },
+});
+```
+
+## Comparison with other libraries
+
+<Warning>
+  Traditional React Native libraries require async bridge calls to read native values. With Nitro Modules, all version info is **synchronous and cached**.
+</Warning>
+
+```typescript
+// ❌ Old approach (react-native-device-info)
+import DeviceInfo from 'react-native-device-info';
+const version = await DeviceInfo.getVersion(); // Async bridge call
+
+// ✅ Nitro approach (this library)
+import { VersionCheck } from 'react-native-nitro-version-check';
+const version = VersionCheck.version; // Instant, cached value
+```
+
+## Best practices
+
+1. **Import once, use everywhere**: The cached values are shared across your entire app
+2. **No useEffect needed**: These are synchronous values, safe to use directly in render
+3. **Perfect for crash reports**: Include `version`, `buildNumber`, and `installSource` in all error logs
+4. **Combine with update checks**: Use `version` alongside `needsUpdate()` to show before/after versions
+
+```typescript
+import { VersionCheck, needsUpdate, getLatestVersion } from 'react-native-nitro-version-check';
+
+if (await needsUpdate()) {
+  const latest = await getLatestVersion();
+  console.log(`Update available: ${VersionCheck.version} → ${latest}`);
+}
+```

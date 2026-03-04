@@ -1,0 +1,173 @@
+---
+title: "Functions"
+description: "Standalone function exports for version checking and app store interactions"
+---
+
+These standalone functions provide the same functionality as the `VersionCheck` object methods, allowing you to import only what you need.
+
+## getCountry()
+
+Returns the device's current 2-letter ISO country code.
+
+```ts
+function getCountry(): string
+```
+
+<ResponseField name="return" type="string">
+  2-letter ISO country code
+</ResponseField>
+
+### Example
+
+```ts
+import { getCountry } from 'react-native-nitro-version-check';
+
+const country = getCountry(); // "US"
+console.log(`User is in: ${country}`);
+```
+
+## getStoreUrl()
+
+Returns the store URL for this app.
+
+Automatically resolves to the App Store on iOS and Play Store on Android.
+
+```ts
+function getStoreUrl(): Promise<string>
+```
+
+<ResponseField name="return" type="Promise<string>">
+  Store URL for the current app
+</ResponseField>
+
+### Example
+
+```ts
+import { getStoreUrl } from 'react-native-nitro-version-check';
+import { Linking } from 'react-native';
+
+const url = await getStoreUrl();
+Linking.openURL(url);
+```
+
+## getLatestVersion()
+
+Fetches the latest version of this app available in the store.
+
+```ts
+function getLatestVersion(): Promise<string>
+```
+
+<ResponseField name="return" type="Promise<string>">
+  Latest version available in the app store
+</ResponseField>
+
+### Example
+
+<CodeGroup>
+```ts Basic Usage
+import { getLatestVersion } from 'react-native-nitro-version-check';
+
+const latest = await getLatestVersion(); // "1.3.0"
+console.log(`Latest version: ${latest}`);
+```
+
+```ts Compare with Current
+import { getLatestVersion, VersionCheck } from 'react-native-nitro-version-check';
+
+const current = VersionCheck.version;
+const latest = await getLatestVersion();
+
+console.log(`Current: ${current}, Latest: ${latest}`);
+```
+</CodeGroup>
+
+## needsUpdate()
+
+Checks whether an app update is available.
+
+Uses semantic version comparison. By default checks for any version increase, but you can filter by granularity:
+
+- `"major"` — only returns `true` for major bumps (1.x → 2.x)
+- `"minor"` — returns `true` for major or minor bumps
+- `"patch"` — returns `true` for any version increase (default)
+
+```ts
+function needsUpdate(options?: { level?: UpdateLevel }): Promise<boolean>
+```
+
+### Parameters
+
+<ParamField path="options" type="object" optional>
+  Configuration options for update checking
+  
+  <ParamField path="level" type="UpdateLevel" default="patch" optional>
+    Granularity level for update checks. One of:
+    - `"major"` — only major version bumps (1.x → 2.x)
+    - `"minor"` — major or minor bumps (1.2.x → 1.3.x)
+    - `"patch"` — any version increase (default)
+  </ParamField>
+</ParamField>
+
+### Returns
+
+<ResponseField name="return" type="Promise<boolean>">
+  `true` if an update is available at the specified level, `false` otherwise
+</ResponseField>
+
+### Examples
+
+<CodeGroup>
+```ts Default (any update)
+import { needsUpdate, getStoreUrl } from 'react-native-nitro-version-check';
+import { Linking } from 'react-native';
+
+if (await needsUpdate()) {
+  const url = await getStoreUrl();
+  Linking.openURL(url);
+}
+```
+
+```ts Major updates only
+import { needsUpdate } from 'react-native-nitro-version-check';
+
+// Only prompt for major updates
+const majorUpdate = await needsUpdate({ level: "major" });
+
+if (majorUpdate) {
+  Alert.alert(
+    'Major Update Available',
+    'A major new version is available with significant changes.'
+  );
+}
+```
+
+```ts Different strategies per level
+import { needsUpdate } from 'react-native-nitro-version-check';
+
+const hasMajor = await needsUpdate({ level: "major" });
+const hasMinor = await needsUpdate({ level: "minor" });
+const hasPatch = await needsUpdate({ level: "patch" });
+
+if (hasMajor) {
+  // Force update for major versions
+  showForceUpdateDialog();
+} else if (hasMinor) {
+  // Recommend update for minor versions
+  showOptionalUpdateDialog();
+} else if (hasPatch) {
+  // Silent update check for patches
+  logUpdateAvailable();
+}
+```
+</CodeGroup>
+
+## Type Definitions
+
+### UpdateLevel
+
+```ts
+type UpdateLevel = "major" | "minor" | "patch"
+```
+
+Defines the granularity of version comparison for update checks.

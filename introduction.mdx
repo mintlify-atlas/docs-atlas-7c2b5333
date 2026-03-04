@@ -1,0 +1,73 @@
+---
+title: Introduction
+description: A lightweight, fast version-checking library for React Native, powered by Nitro Modules
+---
+
+## What is Nitro Version Check?
+
+Nitro Version Check is a modern, high-performance library for checking app versions, build numbers, and update availability in React Native apps. Built with [Nitro Modules](https://github.com/mrousavy/nitro), it provides synchronous access to version information with zero bridge overhead.
+
+## Key features
+
+<CardGroup cols={2}>
+  <Card title="Synchronous access" icon="bolt">
+    Version, build number, and package name are cached at module init — no async calls, no bridge overhead.
+  </Card>
+  <Card title="Update checking" icon="arrow-up">
+    Semantic version comparison with granular update levels (major, minor, patch).
+  </Card>
+  <Card title="Install source detection" icon="store">
+    Detect whether your app was installed from App Store, TestFlight, Play Store, or sideloaded.
+  </Card>
+  <Card title="Zero overhead" icon="gauge-high">
+    Powered by Nitro Modules for direct C++ to JavaScript communication without the React Native bridge.
+  </Card>
+  <Card title="Expo compatible" icon="mobile">
+    Works seamlessly with Expo apps using development builds or bare workflow.
+  </Card>
+  <Card title="TypeScript first" icon="code">
+    Fully typed API with comprehensive documentation and autocomplete support.
+  </Card>
+</CardGroup>
+
+## Quick example
+
+```tsx
+import { VersionCheck, needsUpdate, getStoreUrl } from 'react-native-nitro-version-check'
+import { Linking } from 'react-native'
+
+// Sync — no bridge, no async
+VersionCheck.version       // "1.2.0"
+VersionCheck.buildNumber   // "42"
+VersionCheck.packageName   // "com.example.app"
+VersionCheck.installSource // "appstore" | "testflight" | "playstore" | undefined
+
+// Check for updates
+if (await needsUpdate()) {
+  Linking.openURL(await getStoreUrl())
+}
+```
+
+## Get started
+
+<CardGroup cols={3}>
+  <Card title="Installation" icon="download" href="/installation">
+    Install the package and configure platform-specific setup
+  </Card>
+  <Card title="Quickstart" icon="rocket" href="/quickstart">
+    Get up and running in minutes with practical examples
+  </Card>
+  <Card title="API reference" icon="book" href="/api/version-check">
+    Explore the full API and all available methods
+  </Card>
+</CardGroup>
+
+## Why Nitro Version Check?
+
+This library is a complete rewrite of the unmaintained [`react-native-version-check`](https://github.com/kimxogus/react-native-version-check), rebuilt from scratch using Nitro Modules. Here's what makes it different:
+
+- **Synchronous by default** — Version information is cached at startup and available immediately without async calls
+- **Zero bridge overhead** — Direct C++ to JavaScript communication via Nitro Modules
+- **Modern architecture** — Built with the latest React Native tooling and best practices
+- **Actively maintained** — Regular updates and support for the latest React Native versions
+- **Drop-in replacement** — Similar API makes migration straightforward

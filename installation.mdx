@@ -1,0 +1,123 @@
+---
+title: Installation
+description: Install and configure react-native-nitro-version-check in your React Native app
+---
+
+## Install the package
+
+Install `react-native-nitro-version-check` using your preferred package manager:
+
+<CodeGroup>
+```bash npm
+npm install react-native-nitro-version-check
+```
+
+```bash yarn
+yarn add react-native-nitro-version-check
+```
+
+```bash pnpm
+pnpm add react-native-nitro-version-check
+```
+
+```bash bun
+bun add react-native-nitro-version-check
+```
+</CodeGroup>
+
+## Peer dependencies
+
+This library requires `react-native-nitro-modules` version 32.0 or higher. If you don't already have it installed, add it to your project:
+
+<CodeGroup>
+```bash npm
+npm install react-native-nitro-modules
+```
+
+```bash yarn
+yarn add react-native-nitro-modules
+```
+
+```bash pnpm
+pnpm add react-native-nitro-modules
+```
+
+```bash bun
+bun add react-native-nitro-modules
+```
+</CodeGroup>
+
+## Platform setup
+
+<Steps>
+  <Step title="iOS: Install pods">
+    Navigate to your iOS directory and install the native dependencies:
+
+    ```bash
+    cd ios && pod install && cd ..
+    ```
+
+    This will link the native Nitro module to your iOS project.
+  </Step>
+
+  <Step title="Android: Rebuild the app">
+    For Android, the native module will be automatically linked. Simply rebuild your app:
+
+    ```bash
+    npx react-native run-android
+    ```
+  </Step>
+
+  <Step title="Verify installation">
+    Import the library in your app to verify it's working:
+
+    ```tsx
+    import { VersionCheck } from 'react-native-nitro-version-check'
+
+    console.log(VersionCheck.version)
+    ```
+
+    If you see your app version logged, the installation was successful.
+  </Step>
+</Steps>
+
+## Expo compatibility
+
+<Note>
+  Nitro Version Check works with Expo apps using **development builds** or **bare workflow**. It does not work with Expo Go due to native module requirements.
+</Note>
+
+If you're using Expo, you'll need to create a development build:
+
+```bash
+eas build --profile development --platform all
+```
+
+The library includes an Expo config plugin that will automatically configure your app. No additional setup is required beyond installing the package and rebuilding.
+
+## Troubleshooting
+
+If you encounter issues during installation:
+
+<Tip>
+  **Clean build**: Try cleaning your build folders and reinstalling dependencies:
+
+  ```bash
+  # iOS
+  cd ios && rm -rf Pods Podfile.lock && pod install && cd ..
+
+  # Android
+  cd android && ./gradlew clean && cd ..
+  ```
+</Tip>
+
+- **Metro bundler**: Restart Metro with a clean cache:
+  ```bash
+  npx react-native start --reset-cache
+  ```
+
+- **Rebuild**: Completely rebuild your app after installation:
+  ```bash
+  npx react-native run-ios
+  npx react-native run-android
+  ```
