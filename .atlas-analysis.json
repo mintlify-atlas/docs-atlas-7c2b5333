@@ -1,0 +1,76 @@
+{
+  "projectType": "sdk-library",
+  "projectName": "Nitro Version Check",
+  "projectDescription": "A lightweight, fast version-checking library for React Native, powered by Nitro Modules",
+  "theme": "aspen",
+  "primaryColor": "#2563eb",
+  "lightColor": "#60a5fa",
+  "darkColor": "#1e40af",
+  "navigation": {
+    "tabs": [
+      {
+        "tab": "Documentation",
+        "groups": [
+          {
+            "group": "Get Started",
+            "pages": [
+              "introduction",
+              "installation",
+              "quickstart"
+            ]
+          },
+          {
+            "group": "Guides",
+            "pages": [
+              "guides/checking-updates",
+              "guides/version-info",
+              "guides/migration-from-rnvc"
+            ]
+          },
+          {
+            "group": "Advanced",
+            "pages": [
+              "advanced/nitro-modules",
+              "advanced/performance"
+            ]
+          }
+        ]
+      },
+      {
+        "tab": "API Reference",
+        "groups": [
+          {
+            "group": "Core API",
+            "pages": [
+              "api/version-check",
+              "api/functions",
+              "api/utilities"
+            ]
+          }
+        ]
+      }
+    ]
+  },
+  "keyFeatures": [
+    "Synchronous access to app version, build number, and package name via Nitro Modules",
+    "Check for updates from App Store and Play Store with semantic versioning",
+    "Detect installation source (App Store, TestFlight, Play Store)",
+    "Zero-overhead property access with native caching",
+    "Full Expo compatibility"
+  ],
+  "publicApiSurface": [
+    "VersionCheck.version",
+    "VersionCheck.buildNumber",
+    "VersionCheck.packageName",
+    "VersionCheck.installSource",
+    "VersionCheck.getCountry()",
+    "VersionCheck.getStoreUrl()",
+    "VersionCheck.getLatestVersion()",
+    "VersionCheck.needsUpdate()",
+    "needsUpdate(options?)",
+    "getStoreUrl()",
+    "getLatestVersion()",
+    "getCountry()",
+    "compareVersions(v1, v2)"
+  ]
+}
